@@ -5,3 +5,4 @@ __pycache__/
 Basic-LLM-RAG-Example.ipynb
 Basic-LLM-RAG-Using-Text-File-Source.ipynb
 .env
+speech.txt
