@@ -4,5 +4,6 @@ __pycache__/
 1.1-gettingstarted.ipynb
 Basic-LLM-RAG-Example.ipynb
 Basic-LLM-RAG-Using-Text-File-Source.ipynb
+Basic-Chatbot-RAG-LLM.ipynb
 .env
 speech.txt
