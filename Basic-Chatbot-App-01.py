@@ -15,7 +15,7 @@ import os  # 🛠️ Import: os module for environment variables (not built-in k
 from dotenv import load_dotenv  # 🛠️ Import: dotenv for loading .env files (third-party library)
 
 from langchain_community.chat_models import ChatOpenAI   # 🛠️ New lib Import: LangChain's OpenAI integration (third-party)
-from langchain_core.messages import HumanMessage  # 🛠️ Import: Message types from LangChain (third-party)
+from langchain_core.messages import HumanMessage, AIMessage ,  SystemMessage  # 🛠️ Import: Message types from LangChain (third-party)
 from langchain_community.chat_message_histories import ChatMessageHistory  # 🛠️ Import: History storage from LangChain (third-party)
 from langchain_core.chat_history import BaseChatMessageHistory  # 🛠️ Import: Base history class from LangChain (third-party)
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder  # 🛠️ Import: Prompt tools from LangChain (third-party)
@@ -40,6 +40,7 @@ model = ChatOpenAI(model="gpt-4o")  # 🛠️ Custom: ChatOpenAI class instantia
 # 📚 Dictionary to store chat histories for different sessions (key: session_id, value: ChatMessageHistory)
 store = {}  # 🔑 Built-in: Empty dict initialization (Python dict keyword)
 
+
 # 🔍 Function to get or create chat history for a given session_id
 def get_session_history(session_id: str) -> BaseChatMessageHistory:  # 🔑 Built-in: def keyword for function definition
     """
@@ -49,6 +50,91 @@ def get_session_history(session_id: str) -> BaseChatMessageHistory:  # 🔑 Buil
     if session_id not in store:  # 🔑 Built-in: if keyword and 'not in' operator
         store[session_id] = ChatMessageHistory()  # 🛠️ Custom: ChatMessageHistory instantiation (from LangChain)
     return store[session_id]  # 🔑 Built-in: return keyword
+
+
+'''
+store = {}
+    # memory visualization at this point:
+    Global names table:
+    store ──┐
+            ↓
+    Heap:
+    0x1000: dict (empty)
+
+# Below the function definition, nothing inside runs yet.
+    Python creates a function object (bytecode + metadata) on the heap and binds it to the global name get_session_history.
+    The function object stores code, defaults, annotations, and a reference to the global namespace.
+    
+get_session_history()
+    Global names table:
+    
+    store ──→ 0x1000: dict
+    get_session_history ──→ 0x1100: function object
+
+Call get_session_history("HamzaGhaffar") (call begins)
+    Python starts running the function body.
+    A stack frame is pushed for this call. The frame stores local variables, instruction pointer, and a reference to the function object.
+
+    The literal string "HamzaGhaffar" exists as a heap object (if not already interned) and the parameter name session_id in the frame points to that string object.
+    
+Call stack (top):
+Frame #get_session_history:
+    session_id -> 0x2000: "HamzaGhaffar"
+    locals table...
+Heap:
+  0x2000: "HamzaGhaffar"
+
+---------------------------------------------------------
+if session_id not in store: (dict membership check)
+Python performs a dict lookup: computes hash("HamzaGhaffar") and probes store’s hash table (heap object 0x1000).
+Since store is empty, membership test returns True (not in store). This is a read-only operation on the dict’s internal buckets.
+No new objects created; only CPU work and a read of dict metadata on the heap.
+
+ChatMessageHistory() (instantiation)
+The class constructor is called. A new object (instance) is allocated on the heap (e.g., 0x3000).
+
+Its initializer typically sets internal attributes, e.g., self.messages = [] — so a new list object is also allocated on the heap (e.g., 0x3100) and assigned to the instance’s attribute.
+
+Heap:
+  0x3000: ChatMessageHistory instance
+    .messages -> 0x3100: list (initially [])
+
+store[session_id] = ChatMessageHistory() (assignment into dict)
+
+The dict store receives a new entry: key points to the existing string object (0x2000) and the value points to the new ChatMessageHistory instance (0x3000).
+The dict now holds references to the key and value; consequently the refcount for the instance increments because the dict holds a reference.
+The temporary reference (returned by the constructor call) is assigned and then the temporary may go out of scope—dict’s reference keeps the object alive.
+
+Heap:
+  0x1000: dict (store)
+    buckets: "HamzaGhaffar" -> 0x3000
+  0x2000: "HamzaGhaffar"
+  0x3000: ChatMessageHistory
+
+return store[session_id] (value retrieval & return)
+
+Caller locals:
+  history -> 0x3000: ChatMessageHistory
+Heap:
+  0x1000: dict (store) : "HamzaGhaffar" -> 0x3000
+  0x3000: ChatMessageHistory (refcount >= 2)
+  0x3100: list (messages)
+
+
+
+------------------------------------------------------------------------------
+
+subsequent calls and garbage collection behavior
+If you call again with "HamzaGhaffar", Python will reuse the same history instead of creating a new one. If references drop to zero, Python will eventually free the object.
+
+After del store["chat1"] and del history:
+Heap:
+  0x3000: (refcount 0) → freed
+  0x3100: list → refcount decremented, maybe freed
+
+
+
+'''
 
 # 📝 Define the prompt template with a system message and placeholder for conversation history
 prompt = ChatPromptTemplate.from_messages(  # 🛠️ Custom: ChatPromptTemplate.from_messages (LangChain method)
